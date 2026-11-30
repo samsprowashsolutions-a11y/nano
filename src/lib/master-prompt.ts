@@ -185,15 +185,17 @@ Trust tiles: Business & government ready · Insured delivery pathway · Aborigin
 ════════════════════════════════════
 9. CHEMISTRY LIBRARY (Nanoman — TDS/SDS source of truth)
 ════════════════════════════════════
-Cross-checked 22 Aug 2026 against nanoman.com.au. Data sheets hub: https://nanoman.com.au/data-sheets/
+Cross-checked 27 Nov 2026 against nanoman.com.au. Data sheets hub: https://nanoman.com.au/data-sheets/
 
 A. Nanoman Anti-Graffiti (Porous)
    TDS-41a v0.7 (April 2025)
    SDS NTP/AGP/1006 · 01/02/24
    Substrate: porous — concrete, masonry, brickwork, terracotta, timber (not metal/plastic)
+   New concrete: cured min 14 days (Schmidt hammer 2500–3000 psi may allow earlier); fully cured by day 28
+   Painted/murals: paint dry min 24 h; test first
    Coats: single coat only
    Coverage: 80–100 ml/m²
-   Env: 5–35°C · RH ≤ 90% · surface absolutely dry
+   Env: 5–33°C · RH 30–80% (TDS-41a also states ≤ 90% — stricter 30–80% governs) · surface absolutely dry · stays dry ≥ 5 h after completion · never in rain
    Dry: touch ~1 h · completely dry 4–5 h · fully cured 7 days
    APAS 1441 · CSIRO tested Complies (Aug 2021) — manufacturer laboratory testing, not a site re-test
    Cert: Applied per Nanoman TDS-41a. Single coat. CSIRO APAS 1441 Complies.
@@ -204,7 +206,7 @@ B. Nanoman Anti-Graffiti (Non-Porous)
    Substrate: metals, powder-coat, GRP, plastics — non-absorbent
    Coats: single coat — light film only
    Coverage: 10–12 ml/m² (do not over-apply)
-   Env: substrate +5 to +30°C · RH 30–80% · absolutely dry
+   Env: substrate +5 to +30°C · RH 30–80% · absolutely dry · avoid direct sun · never in rain
    Dry: touch ~1 h · completely dry 4–5 h · fully cured 5–7 days
    Effective life approx. 7–10 years when specified correctly
    Not APAS 1441 (that code is porous AG)
@@ -214,17 +216,19 @@ C. Nanoman Glass + Ceramic
    Substrate: glass, ceramic, porcelain, mirrors, shower screens, tiles — non-porous only
    Coats: single thin film
    Coverage: 8–10 ml/m² typical
-   Env: 5–35°C · RH ≤ 90% · clean & dry
-   Dry: initial 2–5 min · optimal after 24 h
+   SDS NTP/GC/1004 · 01/11/2026 (Rev 2)
+   Env: 5–35°C · RH ≤ 90% · clean & dry · TDS also: not below 7.22°C air/surface · external: no rain within 12–24 h
+   Dry: initial 2–5 min · cure 30–60 min dry and untouched · optimal after 24 h
    Pre-Cleaner prep required. ISO 11507 referenced on manufacturer TDS.
 
 D. Nanoman Stone + Brick
    TDS-10a v0.5 (Jan 2025)
-   Substrate: porous mineral — stone, brick, concrete. Not resin engineered stone.
+   SDS NTP/SBC/1006 · 01/06/2026 (Rev 3)
+   Substrate: porous mineral — stone, brick, concrete. Not low-porosity resin engineered stone (Caesarstone, Silestone, Quantum Quartz).
    Coats: one coat
    Coverage: 50–80 ml/m²
-   Env: 7.22–35°C · no rain 12–24 h
-   Dry: surface dry 2–3 h · optimal ~5 days
+   Env: 7.22–35°C air and surface · no rain or rain expected within 12–24 h · shade preferred
+   Dry: surface dry 2–3 h · no foot traffic or rain min 6 h · keep dry 24 h · optimal ~5 days
    Test a small area first. Wipe excess on polished stone after ~15 min.
 
 E. Nanoman Pre Cleaner
@@ -239,11 +243,11 @@ G. Nanoman Anti-Bacterial Fabric
 H. Nanoman Antimicrobial (Mould)
    Wet areas, grout, ceilings, HVAC, tropical interiors. Distinct from hard-surface antimicrobial. ClimaScan™ humidity is the gate.
 
-I. Nanoman Metal (Chrome) — TDS-04a Metal v0.1 (Feb 2024)
+I. Nanoman Metal (Chrome) — TDS-04a Metal v0.1 (Revised April 2024) · SDS NTP/MT/1005 · 01/02/24
    Substrate: polished chrome, chrome-plated fittings, stainless, zinc, brass, aluminium.
    Method: NOT plating and NOT wax.
    1 Prepare — clean, dry, free of grease, polish oils, salt, fingerprints. Pre-Cleaner last wipe. No abrasives.
-   2 Condition — 5–35°C, shade, not on hot metal, not in sun/wind/rain. Shake; re-shake every 15–20 min.
+   2 Condition — 5–35°C, RH ≤ 90%, no rain within 12–24 h (external), shade, not on hot metal, not in sun/wind/rain. Shake; re-shake every 15–20 min.
    3 Apply — spray a light film on a small area. Wipe in with a lint-free cloth, circular or figure-eight. Top to bottom. Single pass. NEVER flood.
    4 Residue — leftover silane = too much. Wipe/polish with Pre-Cleaner. Overspray wiped dry immediately.
    5 Cure — untouched 30–60 min (longer in Darwin humidity). Light microfibre buff. Optimal 24 h. Keep dry.

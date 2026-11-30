@@ -331,6 +331,7 @@ function CrewWalk() {
         {cur.id === "verify" ? (
           <div className="mt-4 space-y-3">
             <ClimaScanBom
+              product={day.product}
               lat={gps.data?.live?.start_lat ?? gps.data?.fence?.lat}
               lng={gps.data?.live?.start_lng ?? gps.data?.fence?.lng}
               onFill={(line) => {

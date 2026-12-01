@@ -1,0 +1,271 @@
+<title>Ocean on Glass</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE occasion, hushed: a quiet dusk sea seen through a window
+   IDEA a pane of glass between you and the swell; the swell eventually reaches it
+   PICTURE full-screen canvas: layered ocean, a breaking wave that crashes into the glass, droplets that bead and run
+   COLOUR night-teal sea #06343f, dusk sky #0b1a2b to ember #f2a65a, foam white, aqua #7fe3e0 accent
+   TYPE Space Grotesk for the small caption and buttons
+   LAYOUT canvas fills the screen; caption top-left, two controls bottom-centre; same on phone */
+:root{color-scheme:dark;--bg:#0b1a2b;--ink:#eaf6f7;--chip:rgba(10,30,40,.42);--edge:rgba(200,240,245,.28);--aqua:#7fe3e0}
+html,body{height:100%}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 "Space Grotesk",system-ui,sans-serif;overflow:hidden;touch-action:manipulation}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;cursor:crosshair}
+.cap{position:fixed;top:calc(env(safe-area-inset-top,0px) + 18px);left:max(5vw,16px,env(safe-area-inset-left,0px));pointer-events:none;text-shadow:0 1px 8px rgba(0,0,0,.45)}
+.cap h1{margin:0;font-size:clamp(22px,3.4vw,34px);font-weight:700;letter-spacing:-.02em;line-height:1.05}
+.cap p{margin:6px 0 0;font-size:14px;opacity:.82}
+.bar{position:fixed;left:0;right:0;bottom:calc(env(safe-area-inset-bottom,0px) + 20px);display:flex;justify-content:center;gap:10px;flex-wrap:wrap;padding-inline:16px}
+.bar button{font:inherit;font-weight:500;color:var(--ink);background:var(--chip);border:1px solid var(--edge);border-radius:999px;min-height:44px;padding:0 20px;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);transition:background .15s,transform .1s}
+.bar button:hover{background:rgba(30,80,95,.55)}
+.bar button:active{transform:scale(.97)}
+.bar button:focus-visible{outline:2px solid var(--aqua);outline-offset:2px}
+.bar button.go{border-color:rgba(127,227,224,.6)}
+</style>
+
+<canvas id="c" aria-label="Animated ocean swell crashing against a pane of glass"></canvas>
+<div class="cap"><h1>Ocean on glass</h1><p>Tap the glass to splash it</p></div>
+<div class="bar">
+  <button class="go" id="wave" type="button">Send a wave</button>
+  <button id="wipe" type="button">Wipe the glass</button>
+</div>
+
+<script>
+{
+const cv=document.getElementById('c'),ctx=cv.getContext('2d');
+const bg=document.createElement('canvas'),b=bg.getContext('2d');
+const sm=document.createElement('canvas'),s=sm.getContext('2d');
+const wet=document.createElement('canvas'),w=wet.getContext('2d');
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let W=0,H=0,dpr=1,hz=0,T=0;
+const rnd=(a,b)=>a+Math.random()*(b-a);
+
+function size(){
+  dpr=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;hz=H*0.44;
+  for(const c of [cv,bg,wet]){c.width=Math.round(W*dpr);c.height=Math.round(H*dpr)}
+  sm.width=Math.max(1,Math.round(W/4));sm.height=Math.max(1,Math.round(H/4));
+  for(const g of [ctx,b,w])g.setTransform(dpr,0,0,dpr,0,0);
+}
+size();addEventListener('resize',size);
+
+/* ---------- ocean scene ---------- */
+const LAYERS=8,phase=[...Array(LAYERS)].map(()=>[rnd(0,6.28),rnd(0,6.28),rnd(0,6.28)]);
+function surf(i,x,t){
+  const f=i/(LAYERS-1),k=0.018/(0.25+f),sp=0.5+f*0.9,p=phase[i];
+  const v=0.62*Math.sin(k*x+sp*t+p[0])+0.28*Math.sin(2.3*k*x-0.7*sp*t+p[1])+0.1*Math.sin(5.1*k*x+1.6*sp*t+p[2]);
+  return -(v>0?v**1.6:-((-v)**0.8))*0.9; // sharp crests, soft troughs
+}
+function drawSky(){
+  const g=b.createLinearGradient(0,0,0,hz);
+  g.addColorStop(0,'#081626');g.addColorStop(.55,'#2a3550');g.addColorStop(.85,'#a8607a');g.addColorStop(1,'#f2a65a');
+  b.fillStyle=g;b.fillRect(0,0,W,hz+2);
+  const sx=W*0.68,sy=hz-H*0.035,r=Math.min(W,H)*0.05;
+  const glow=b.createRadialGradient(sx,sy,0,sx,sy,r*7);
+  glow.addColorStop(0,'rgba(255,214,150,.75)');glow.addColorStop(.25,'rgba(255,170,110,.25)');glow.addColorStop(1,'rgba(255,150,100,0)');
+  b.fillStyle=glow;b.fillRect(0,0,W,hz+2);
+  b.fillStyle='#ffe6b8';b.beginPath();b.arc(sx,sy,r,0,7);b.fill();
+  // thin clouds
+  b.fillStyle='rgba(255,190,170,.10)';
+  for(let i=0;i<5;i++){const cx=((i*W*0.31+T*6*(1+i*.2))%(W*1.4))-W*0.2,cy=hz*(0.35+i*0.1);b.beginPath();b.ellipse(cx,cy,W*0.16,4+i,0,0,7);b.fill()}
+}
+const cols=[['#3e5a73','#2a4a63'],['#2f5568','#1f4458'],['#22505f','#173d4f'],['#1a4a57','#103644'],['#13434f','#0b303c'],['#0e3c48','#082a35'],['#0a3541','#06242f'],['#07303b','#041d26']];
+function drawSea(){
+  const sx=W*0.68;
+  for(let i=0;i<LAYERS;i++){
+    const f=i/(LAYERS-1),base=hz+(H-hz)*(f**1.55)*0.92+2,amp=1.5+H*0.035*(f**1.4);
+    b.beginPath();b.moveTo(0,H);
+    const step=Math.max(4,6-f*2);
+    for(let x=0;x<=W+step;x+=step)b.lineTo(x,base+amp*surf(i,x,T));
+    b.lineTo(W,H);b.closePath();
+    const g=b.createLinearGradient(0,base-amp,0,base+(H-hz)*0.25);
+    g.addColorStop(0,cols[i][0]);g.addColorStop(1,cols[i][1]);
+    b.fillStyle=g;b.fill();
+    // foam along crests
+    b.strokeStyle=`rgba(225,245,248,${0.06+0.22*f})`;b.lineWidth=0.6+1.8*f;b.beginPath();
+    let on=false;
+    for(let x=0;x<=W;x+=step){const v=surf(i,x,T);const y=base+amp*v;if(v<-0.45){on?b.lineTo(x,y):b.moveTo(x,y);on=true}else on=false}
+    b.stroke();
+    // sun glitter on far layers
+    if(f<0.7){
+      b.fillStyle=`rgba(255,215,160,${0.5-0.6*f})`;
+      for(let n=0;n<10;n++){const gx=sx+Math.sin(n*12.9+i*3.1+T*0.8)*W*0.05*(1+f*2),gy=base+amp*surf(i,gx,T)+2;
+        if(Math.sin(T*3+n*7+i)>0.2)b.fillRect(gx-6-f*12,gy,12+f*24,1+f)}
+    }
+  }
+}
+
+/* ---------- the big wave ---------- */
+// state: calm -> build -> crash -> recede
+let st='calm',stT=0,nextWave=reduce?1e9:2.5;
+function sendWave(){if(st==='calm'){st='build';stT=0}}
+const spray=[];
+function crestY(p){return H*0.82-(H*0.95)*(p**1.7)}
+function drawBigWave(dt){
+  if(st==='calm')return;
+  stT+=dt;
+  let p,alpha=1;
+  if(st==='build'){p=Math.min(stT/2.6,1);if(p>=1){crash();st='crash';stT=0}}
+  if(st==='crash'){p=1;if(stT>0.35){st='recede';stT=0}}
+  if(st==='recede'){p=Math.max(1-stT/1.4,0);alpha=p;if(p<=0){st='calm';stT=0;nextWave=T+rnd(6,9);return}}
+  const cy=crestY(p),amp=14+40*p;
+  b.save();b.globalAlpha=alpha;
+  b.beginPath();b.moveTo(0,H);
+  const pts=[];
+  for(let x=0;x<=W+8;x+=8){const y=cy+amp*(0.6*Math.sin(x*0.009+T*1.3)+0.4*Math.sin(x*0.023-T*2.1));pts.push([x,y]);b.lineTo(x,y)}
+  b.lineTo(W,H);b.closePath();
+  const g=b.createLinearGradient(0,cy-amp,0,H);
+  g.addColorStop(0,'rgba(120,215,205,.92)');g.addColorStop(.12,'rgba(40,140,145,.96)');g.addColorStop(.45,'#0b4a55');g.addColorStop(1,'#03202a');
+  b.fillStyle=g;b.fill();
+  // streaks of light through the face
+  b.save();b.clip();b.globalCompositeOperation='lighter';
+  for(let k=0;k<14;k++){const x=(k/14)*W+Math.sin(T*0.7+k)*20;b.fillStyle='rgba(120,230,220,.05)';b.fillRect(x,cy,6+k%3*4,H-cy)}
+  b.restore();
+  // foaming lip, several soft passes
+  for(const [lw,a] of [[22,.10],[12,.22],[5,.55],[2,.9]]){
+    b.strokeStyle=`rgba(240,252,252,${a})`;b.lineWidth=lw*(0.5+p);b.lineJoin='round';b.beginPath();
+    pts.forEach(([x,y],j)=>{const yy=y-3*Math.sin(x*0.07+T*6);j?b.lineTo(x,yy):b.moveTo(x,yy)});b.stroke();
+  }
+  b.restore();
+  // spray off the crest while it builds
+  if(st==='build'&&p>0.35){
+    const n=Math.floor(p*6);
+    for(let k=0;k<n;k++){const x=rnd(0,W);spray.push({x,y:cy+rnd(-10,4),vx:rnd(-30,30),vy:rnd(-140,-40)*p,z:1,vz:rnd(0.15,0.4)*p,r:rnd(0.8,2.2),life:rnd(0.6,1.4)})}
+  }
+}
+function crash(){
+  sheet=1;
+  for(let k=0;k<320;k++)spray.push({x:rnd(-20,W+20),y:rnd(H*0.1,H*1.05),vx:rnd(-90,90),vy:rnd(-260,40),z:rnd(0.35,1),vz:rnd(1.4,3.2),r:rnd(0.7,2.6),life:3});
+  const n=Math.round(rnd(3,6));
+  for(let k=0;k<n;k++)splat(rnd(W*0.05,W*0.95),rnd(H*0.08,H*0.75),rnd(0.8,1.5));
+}
+function drawSpray(dt){
+  for(let i=spray.length-1;i>=0;i--){
+    const q=spray[i];
+    q.vy+=220*dt;q.x+=q.vx*dt/q.z;q.y+=q.vy*dt;q.z-=q.vz*dt;q.life-=dt;
+    if(q.z<=0.06){addDrop(q.x,q.y,Math.min(q.r*rnd(1.4,3.4),10));spray.splice(i,1);continue}
+    if(q.life<=0||q.y>H+40){spray.splice(i,1);continue}
+    const rr=q.r/Math.max(q.z,0.1);
+    b.fillStyle=`rgba(235,250,250,${Math.min(0.85,0.3+0.5*(1-q.z))})`;
+    b.beginPath();b.arc(q.x,q.y,rr,0,7);b.fill();
+  }
+}
+
+/* ---------- droplets on the glass ---------- */
+const drops=[];let sheet=0;
+function addDrop(x,y,r){if(r<0.6||x<-10||x>W+10||y<-10||y>H+10)return;drops.push({x,y,r,vx:0,vy:0,age:0,seed:Math.random()*99});if(drops.length>1400)removeSmall()}
+function removeSmall(){let idx=-1,min=1e9;for(let i=0;i<200;i++){const d=drops[i];if(d&&d.r<min){min=d.r;idx=i}}if(idx>=0)drops.splice(idx,1)}
+function splat(x,y,k){
+  addDrop(x,y,rnd(7,12)*k);
+  const m=Math.round(rnd(18,34)*k);
+  for(let j=0;j<m;j++){const a=rnd(0,6.28),d=rnd(8,70)*k*Math.sqrt(Math.random()+0.1);addDrop(x+Math.cos(a)*d,y+Math.sin(a)*d*0.85,rnd(0.8,4.5)*(1-d/(90*k))+0.6)}
+  for(let j=0;j<60*k;j++){const a=rnd(0,6.28),d=rnd(30,140)*k;addDrop(x+Math.cos(a)*d,y+Math.sin(a)*d,rnd(0.6,1.5))}
+}
+const SLIDE=4.2,CELL=28;
+function stepDrops(dt){
+  const grid=new Map();
+  for(const d of drops){const key=((d.x/CELL)|0)+','+((d.y/CELL)|0);let a=grid.get(key);if(!a)grid.set(key,a=[]);a.push(d)}
+  w.lineCap='round';
+  for(const d of drops){
+    d.age+=dt;
+    if(d.dead)continue;
+    if(d.r>SLIDE){
+      // heavier drops overcome surface tension and run
+      const pull=(d.r-SLIDE)*55;
+      d.vy=Math.min(d.vy+pull*dt,40+d.r*22);
+      if(Math.random()<dt*3)d.vx=rnd(-1,1)*d.vy*0.25;
+      const ox=d.x,oy=d.y;
+      d.x+=d.vx*dt;d.y+=d.vy*dt;
+      w.strokeStyle='rgba(200,235,240,.10)';w.lineWidth=d.r*1.1;w.beginPath();w.moveTo(ox,oy);w.lineTo(d.x,d.y);w.stroke();
+      if(Math.random()<dt*d.vy*0.06){addDrop(ox+rnd(-1,1),oy-d.r*0.6,rnd(0.6,1.6));d.r=Math.sqrt(Math.max(d.r*d.r-1.2,1))}
+      // merge with neighbours
+      const cx=(d.x/CELL)|0,cy=(d.y/CELL)|0;
+      for(let gx=cx-1;gx<=cx+1;gx++)for(let gy=cy-1;gy<=cy+1;gy++){const a=grid.get(gx+','+gy);if(!a)continue;
+        for(const o of a){if(o===d||o.dead)continue;const dx=o.x-d.x,dy=o.y-d.y,rr=d.r+o.r*0.8;
+          if(dx*dx+dy*dy<rr*rr){d.r=Math.sqrt(d.r*d.r+o.r*o.r);o.dead=true}}}
+    }else{d.vy*=0.9;}
+  }
+  for(let i=drops.length-1;i>=0;i--){const d=drops[i];
+    if(d.dead||d.y-d.r>H+4)drops.splice(i,1);
+    else if(d.r<1.7&&d.age>14+d.seed%10){d.r-=dt*0.08;if(d.r<0.5)drops.splice(i,1)}}
+  // the wet film slowly dries
+  w.save();w.setTransform(1,0,0,1,0,0);w.globalCompositeOperation='destination-out';w.fillStyle=`rgba(0,0,0,${Math.min(1,dt*0.35)})`;w.fillRect(0,0,wet.width,wet.height);w.restore();
+}
+function drawDrops(){
+  const fx=sm.width/W,fy=sm.height/H;
+  for(const d of drops){
+    const r=d.r;
+    if(r>=2.6){
+      // tiny lens: the scene behind, flipped and squeezed
+      ctx.save();ctx.beginPath();ctx.ellipse(d.x,d.y,r,r*1.04,0,0,7);ctx.clip();
+      const span=r*9;
+      ctx.translate(d.x,d.y);ctx.scale(1,-1);
+      const sw=Math.min(span*2*fx,sm.width),sh=Math.min(span*2*fy,sm.height);
+      const sx0=Math.max(0,Math.min((d.x-span)*fx,sm.width-sw)),sy0=Math.max(0,Math.min((d.y-span)*fy,sm.height-sh));
+      ctx.drawImage(sm,sx0,sy0,sw,sh,-r,-r,r*2,r*2);
+      ctx.restore();
+      const g=ctx.createRadialGradient(d.x-r*0.25,d.y-r*0.3,r*0.1,d.x,d.y,r);
+      g.addColorStop(0,'rgba(255,255,255,.10)');g.addColorStop(.7,'rgba(0,25,35,.05)');g.addColorStop(1,'rgba(0,18,26,.42)');
+      ctx.fillStyle=g;ctx.beginPath();ctx.ellipse(d.x,d.y,r,r*1.04,0,0,7);ctx.fill();
+      ctx.fillStyle='rgba(255,255,255,.85)';ctx.beginPath();ctx.ellipse(d.x-r*0.35,d.y-r*0.42,r*0.22,r*0.14,-0.6,0,7);ctx.fill();
+      ctx.strokeStyle='rgba(220,250,255,.35)';ctx.lineWidth=Math.max(0.6,r*0.12);ctx.beginPath();ctx.arc(d.x,d.y,r*0.78,0.5,2.6);ctx.stroke();
+    }else{
+      ctx.fillStyle='rgba(0,20,30,.22)';ctx.beginPath();ctx.arc(d.x,d.y+r*0.2,r,0,7);ctx.fill();
+      ctx.fillStyle='rgba(215,240,245,.35)';ctx.beginPath();ctx.arc(d.x,d.y,r*0.85,0,7);ctx.fill();
+      ctx.fillStyle='rgba(255,255,255,.8)';ctx.fillRect(d.x-r*0.4,d.y-r*0.45,Math.max(0.6,r*0.35),Math.max(0.6,r*0.35));
+    }
+  }
+}
+
+/* ---------- glass, sheet of water, frame ---------- */
+const canBlur='filter' in ctx;
+function drawGlass(){
+  // a sheet of water pouring down after impact
+  if(sheet>0.01){
+    const top=H*(1-sheet)*0.9-H*0.1;
+    const g=ctx.createLinearGradient(0,top,0,H);
+    g.addColorStop(0,`rgba(200,245,245,0)`);g.addColorStop(.06,`rgba(210,248,248,${0.55*sheet})`);g.addColorStop(1,`rgba(120,200,205,${0.35*sheet})`);
+    ctx.fillStyle=g;ctx.fillRect(0,Math.max(top,0),W,H);
+    ctx.strokeStyle=`rgba(255,255,255,${0.25*sheet})`;ctx.lineWidth=1;
+    for(let k=0;k<26;k++){const x=(k/26)*W+Math.sin(T*2+k)*12;ctx.beginPath();ctx.moveTo(x,Math.max(top,0));ctx.bezierCurveTo(x+8,H*0.4,x-8,H*0.7,x+4,H);ctx.stroke()}
+  }
+  // reflections on the pane
+  ctx.save();ctx.globalCompositeOperation='screen';
+  const r1=ctx.createLinearGradient(0,0,W,H);
+  r1.addColorStop(0,'rgba(255,255,255,0)');r1.addColorStop(.32,'rgba(255,255,255,0)');r1.addColorStop(.36,'rgba(255,255,255,.07)');
+  r1.addColorStop(.40,'rgba(255,255,255,0)');r1.addColorStop(.43,'rgba(255,255,255,.04)');r1.addColorStop(.47,'rgba(255,255,255,0)');r1.addColorStop(1,'rgba(255,255,255,0)');
+  ctx.fillStyle=r1;ctx.fillRect(0,0,W,H);ctx.restore();
+  // vignette like a window frame
+  const v=ctx.createRadialGradient(W/2,H/2,Math.min(W,H)*0.35,W/2,H/2,Math.hypot(W,H)*0.62);
+  v.addColorStop(0,'rgba(0,0,0,0)');v.addColorStop(1,'rgba(2,10,16,.55)');
+  ctx.fillStyle=v;ctx.fillRect(0,0,W,H);
+}
+
+/* ---------- loop ---------- */
+let last=performance.now();
+function frame(now){
+  const dt=Math.min((now-last)/1000,0.05);last=now;T+=dt;
+  if(st==='calm'&&T>nextWave)sendWave();
+  b.clearRect(0,0,W,H);drawSky();drawSea();drawBigWave(dt);drawSpray(dt);
+  s.drawImage(bg,0,0,sm.width,sm.height);
+  stepDrops(dt);
+  const blur=Math.max(sheet*10,0);
+  if(canBlur&&blur>0.3){ctx.filter=`blur(${blur.toFixed(1)}px)`;ctx.drawImage(bg,0,0,W,H);ctx.filter='none'}else ctx.drawImage(bg,0,0,W,H);
+  ctx.drawImage(wet,0,0,W,H);
+  drawGlass();
+  drawDrops();
+  sheet=Math.max(0,sheet-dt*0.55);
+  if(!reduce||st!=='calm'||drops.some(d=>d.r>SLIDE))requestAnimationFrame(frame);else idle=true;
+}
+let idle=false;
+function kick(){if(idle){idle=false;last=performance.now();requestAnimationFrame(frame)}}
+requestAnimationFrame(frame);
+
+cv.addEventListener('pointerdown',e=>{splat(e.clientX,e.clientY,rnd(0.6,1));sheet=Math.max(sheet,0.15);kick()});
+document.getElementById('wave').addEventListener('click',()=>{sendWave();kick()});
+document.getElementById('wipe').addEventListener('click',()=>{drops.length=0;spray.length=0;w.save();w.setTransform(1,0,0,1,0,0);w.clearRect(0,0,wet.width,wet.height);w.restore();kick()});
+// open on a glass that has already been hit once
+splat(W*0.3,H*0.35,0.9);splat(W*0.72,H*0.55,0.7);
+}
+</script>
